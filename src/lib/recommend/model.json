@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "trainedOn": {
+    "rows": 5000,
+    "source": "todo-dataset.csv",
+    "at": "2026-11-28"
+  },
+  "features": [
+    "bias",
+    "urgent",
+    "high",
+    "low",
+    "daily",
+    "weekly",
+    "biweekly",
+    "monthly",
+    "lead",
+    "lead2"
+  ],
+  "shift": [
+    -1.9882,
+    -0.2743,
+    0.1402,
+    0.1288,
+    -0.4472,
+    -0.6398,
+    -0.555,
+    -0.4738,
+    0.9732,
+    0.1356
+  ],
+  "delay": [
+    -2.0059,
+    -2.3893,
+    -1.1953,
+    2.9066,
+    -3.2832,
+    -2.4997,
+    -1.7936,
+    -1.6137,
+    0.8967,
+    0.8813
+  ],
+  "avgShiftDays": {
+    "Urgent": 4.2,
+    "High": 4.5,
+    "Medium": 5.2,
+    "Low": 6.1
+  },
+  "metrics": {
+    "shift": {
+      "baseRate": 0.267,
+      "testAUC": 0.709,
+      "testAUC_priorityOnly": 0.542,
+      "testLogLoss": 0.529,
+      "testLogLoss_baseRate": 0.581
+    },
+    "delay": {
+      "baseRate": 0.363,
+      "testAUC": 0.937,
+      "testAUC_priorityOnly": 0.765,
+      "testLogLoss": 0.309,
+      "testLogLoss_baseRate": 0.66
+    }
+  }
+}

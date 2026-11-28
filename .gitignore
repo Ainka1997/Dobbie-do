@@ -1,0 +1,16 @@
+﻿# dependencies & build output
+node_modules
+dist
+
+# environment / secrets
+.env
+.env.*
+!.env.example
+
+# editor & OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+*.log

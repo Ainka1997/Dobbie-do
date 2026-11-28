@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's Work</title>
+<style>
+  :root {
+    --bg: #f4f2ee;
+    --card: #ffffff;
+    --text: #1f1d1a;
+    --muted: #7a756c;
+    --line: #e4e0d8;
+    --todo: #b9b3a8;
+    --partial: #d98a1f;
+    --done: #2f8f5b;
+    --accent: #3d5afe;
+    --danger: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161513;
+      --card: #211f1c;
+      --text: #ece8e1;
+      --muted: #9a948a;
+      --line: #34312c;
+      --todo: #5e5951;
+      --partial: #f0a43a;
+      --done: #4cc184;
+      --accent: #7b8cff;
+      --danger: #e86a5c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  .date-nav { display: flex; align-items: center; gap: 6px; }
+  .date-nav button {
+    border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 14px;
+  }
+  .date-nav button:hover { border-color: var(--muted); }
+  #dateLabel { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  .summary {
+    margin: 20px 0; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 18px;
+  }
+  .summary-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .summary-pct { font-size: 28px; font-weight: 700; }
+  .summary-counts { color: var(--muted); font-size: 14px; }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: var(--done); border-radius: 99px; transition: width .3s; }
+
+  form.add { display: flex; gap: 8px; margin-bottom: 16px; }
+  form.add input {
+    flex: 1; min-width: 0; padding: 12px 14px; font-size: 16px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text);
+  }
+  form.add input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  form.add button {
+    padding: 0 18px; border: 0; border-radius: 10px; background: var(--accent);
+    color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
+  }
+
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  li.task {
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--todo);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  li.task.partial { border-left-color: var(--partial); }
+  li.task.done { border-left-color: var(--done); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .title { flex: 1; min-width: 0; word-break: break-word; cursor: text; }
+  li.done .title { text-decoration: line-through; color: var(--muted); }
+  .title[contenteditable="true"] { outline: 2px solid var(--accent); border-radius: 4px; padding: 0 4px; }
+
+  /* 3-way status switch */
+  .switch {
+    display: inline-flex; border: 1px solid var(--line); border-radius: 99px; padding: 2px;
+    background: var(--bg); flex-shrink: 0;
+  }
+  .switch button {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    width: 32px; height: 28px; border-radius: 99px; font-size: 15px; line-height: 1;
+  }
+  .switch button[aria-pressed="true"][data-s="todo"] { background: var(--todo); color: #fff; }
+  .switch button[aria-pressed="true"][data-s="partial"] { background: var(--partial); color: #fff; }
+  .switch button[aria-pressed="true"][data-s="done"] { background: var(--done); color: #fff; }
+
+  .del {
+    border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px;
+    padding: 4px 6px; border-radius: 6px; flex-shrink: 0;
+  }
+  .del:hover { color: var(--danger); }
+
+  .progress { display: none; align-items: center; gap: 12px; margin-top: 10px; padding-left: 2px; }
+  li.partial .progress { display: flex; }
+  .progress input[type=range] { flex: 1; accent-color: var(--partial); }
+  .progress output { width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: var(--partial); font-weight: 600; }
+
+  .empty { text-align: center; color: var(--muted); padding: 32px 0; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 18px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Today's Work</h1>
+      <div id="dateLabel"></div>
+    </div>
+    <div class="date-nav">
+      <button id="prev" title="Previous day">‹</button>
+      <button id="today">Today</button>
+      <button id="next" title="Next day">›</button>
+    </div>
+  </header>
+
+  <section class="summary">
+    <div class="summary-top">
+      <div class="summary-pct" id="pct">0%</div>
+      <div class="summary-counts" id="counts"></div>
+    </div>
+    <div class="bar"><div id="bar" style="width:0%"></div></div>
+  </section>
+
+  <form class="add" id="addForm">
+    <input id="newTask" placeholder="Add work for the day…" autocomplete="off">
+    <button type="submit">Add</button>
+  </form>
+
+  <ul id="list"></ul>
+  <p class="hint">○ not started · ◐ half done (use the slider) · ✓ completed — double-click a task to rename it</p>
+</main>
+
+<script>
+const KEY = 'todo-app-v1';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
+
+const fmtKey = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+let current = new Date();
+const tasks = () => (store[fmtKey(current)] ||= []);
+
+const statusOf = p => p >= 100 ? 'done' : p > 0 ? 'partial' : 'todo';
+
+function render() {
+  const list = document.getElementById('list');
+  const items = tasks();
+  document.getElementById('dateLabel').textContent =
+    current.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  list.innerHTML = '';
+  if (!items.length) {
+    list.innerHTML = '<li class="empty">No work listed for this day yet.</li>';
+  }
+  items.forEach(t => {
+    const s = t.status;
+    const li = document.createElement('li');
+    li.className = 'task ' + s;
+    li.innerHTML = `
+      <div class="row">
+        <div class="switch" role="group" aria-label="Status">
+          <button data-s="todo" title="Not started" aria-pressed="${s==='todo'}">○</button>
+          <button data-s="partial" title="Half done" aria-pressed="${s==='partial'}">◐</button>
+          <button data-s="done" title="Completed" aria-pressed="${s==='done'}">✓</button>
+        </div>
+        <span class="title"></span>
+        <button class="del" title="Delete">✕</button>
+      </div>
+      <div class="progress">
+        <input type="range" min="0" max="100" step="5" value="${t.progress}" aria-label="Progress">
+        <output>${t.progress}%</output>
+      </div>`;
+    const title = li.querySelector('.title');
+    title.textContent = t.text;
+
+    li.querySelectorAll('.switch button').forEach(b => b.onclick = () => {
+      const ns = b.dataset.s;
+      t.status = ns;
+      if (ns === 'todo') t.progress = 0;
+      else if (ns === 'done') t.progress = 100;
+      else if (t.progress <= 0 || t.progress >= 100) t.progress = 50;
+      save(); render();
+    });
+
+    const range = li.querySelector('input[type=range]');
+    const out = li.querySelector('output');
+    range.oninput = () => { out.textContent = range.value + '%'; t.progress = +range.value; save(); updateSummary(); };
+    range.onchange = () => { t.status = statusOf(t.progress); save(); render(); };
+
+    li.querySelector('.del').onclick = () => {
+      store[fmtKey(current)] = items.filter(x => x !== t); save(); render();
+    };
+
+    title.ondblclick = () => {
+      title.contentEditable = 'true'; title.focus();
+      document.getSelection().selectAllChildren(title);
+    };
+    title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); title.blur(); } if (e.key === 'Escape') { title.textContent = t.text; title.blur(); } };
+    title.onblur = () => {
+      title.contentEditable = 'false';
+      const v = title.textContent.trim();
+      if (v) { t.text = v; save(); } else title.textContent = t.text;
+    };
+
+    list.appendChild(li);
+  });
+  updateSummary();
+}
+
+function updateSummary() {
+  const items = tasks();
+  const avg = items.length ? Math.round(items.reduce((a, t) => a + t.progress, 0) / items.length) : 0;
+  const c = { done: 0, partial: 0, todo: 0 };
+  items.forEach(t => c[t.status]++);
+  document.getElementById('pct').textContent = avg + '%';
+  document.getElementById('bar').style.width = avg + '%';
+  document.getElementById('counts').textContent = items.length
+    ? `${c.done} done · ${c.partial} in progress · ${c.todo} not started`
+    : '';
+}
+
+document.getElementById('addForm').onsubmit = e => {
+  e.preventDefault();
+  const input = document.getElementById('newTask');
+  const text = input.value.trim();
+  if (!text) return;
+  tasks().push({ id: Date.now(), text, status: 'todo', progress: 0 });
+  input.value = ''; save(); render();
+};
+
+const shift = n => { current = new Date(current.getFullYear(), current.getMonth(), current.getDate() + n); render(); };
+document.getElementById('prev').onclick = () => shift(-1);
+document.getElementById('next').onclick = () => shift(1);
+document.getElementById('today').onclick = () => { current = new Date(); render(); };
+
+render();
+</script>
+</body>
+</html>
